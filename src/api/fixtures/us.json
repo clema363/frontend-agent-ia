@@ -361,5 +361,901 @@
         ]
       }
     }
+  },
+  {
+    "id": "us-130",
+    "key": "US-130",
+    "type": "Story",
+    "title": "Schedule recurring payments",
+    "priority": "High",
+    "project_id": "p-6804",
+    "column": "to-author",
+    "raw": "schedule recurring payments",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Schedule recurring payments\n\nAs a **treasurer**, I want to schedule recurring payments so that I do not enter them every month.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-130"
+          }
+        ],
+        "chat": []
+      }
+    }
+  },
+  {
+    "id": "us-131",
+    "key": "US-131",
+    "type": "Bug",
+    "title": "Wrong rounding on CHF amounts",
+    "priority": "High",
+    "project_id": "p-6804",
+    "column": "to-author",
+    "raw": "wrong rounding on chf amounts",
+    "context_links": [],
+    "stages": {}
+  },
+  {
+    "id": "us-132",
+    "key": "US-132",
+    "type": "Spike",
+    "title": "Evaluate SWIFT gpi tracking API",
+    "priority": "Low",
+    "project_id": "p-7120",
+    "column": "to-author",
+    "raw": "evaluate swift gpi tracking api",
+    "context_links": [],
+    "stages": {},
+    "clarification": {
+      "id": "q-132",
+      "stage": "authoring",
+      "intro": "A few questions before I write the document.",
+      "questions": [
+        {
+          "question": "Who is the main user of this feature?",
+          "header": "Users",
+          "options": [
+            {
+              "label": "Treasurers",
+              "description": "Day-to-day cash operations."
+            },
+            {
+              "label": "Accountants",
+              "description": "Month-end closing and reconciliation."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "us-133",
+    "key": "US-133",
+    "type": "Task",
+    "title": "Add audit trail to user settings",
+    "priority": "Medium",
+    "project_id": "p-7120",
+    "column": "to-author",
+    "raw": "add audit trail to user settings",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Add audit trail to user settings\n\nAs an **auditor**, I want every settings change to be logged so that I can trace who changed what.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-133"
+          }
+        ],
+        "chat": []
+      }
+    }
+  },
+  {
+    "id": "us-134",
+    "key": "US-134",
+    "type": "Story",
+    "title": "Dark mode for the treasury portal",
+    "priority": "Low",
+    "project_id": "p-7120",
+    "column": "to-author",
+    "raw": "dark mode for the treasury portal",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Dark mode for the treasury portal\n\nAs a **user**, I want a dark theme so that I can work comfortably at night.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-134"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "rejected",
+          "by": "PO"
+        }
+      }
+    }
+  },
+  {
+    "id": "us-135",
+    "key": "US-135",
+    "type": "Story",
+    "title": "Bulk approve payments",
+    "priority": "High",
+    "project_id": "p-6804",
+    "column": "to-refine",
+    "raw": "bulk approve payments",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Bulk approve payments\n\nAs a **treasurer**, I want to approve several payments at once so that I save time before the cut-off.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-135"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Bulk approve payments\n\nAs a **treasurer**, I want to approve several payments at once so that I save time before the cut-off.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-135"
+          }
+        ],
+        "chat": []
+      }
+    },
+    "parent_key": "US-118"
+  },
+  {
+    "id": "us-136",
+    "key": "US-136",
+    "type": "Bug",
+    "title": "Dashboard total ignores closed accounts",
+    "priority": "Medium",
+    "project_id": "p-6804",
+    "column": "to-refine",
+    "raw": "dashboard total ignores closed accounts",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Dashboard total ignores closed accounts\n\nAs a **user**, I want: dashboard total ignores closed accounts.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-136"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      }
+    },
+    "parent_key": "US-114"
+  },
+  {
+    "id": "us-137",
+    "key": "US-137",
+    "type": "Story",
+    "title": "Download bank statements as PDF",
+    "priority": "Medium",
+    "project_id": "p-7120",
+    "column": "to-refine",
+    "raw": "download bank statements as pdf",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Download bank statements as PDF\n\nAs an **accountant**, I want to download bank statements as PDF so that I can archive them.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-137"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Download bank statements as PDF\n\nAs an **accountant**, I want to download bank statements as PDF so that I can archive them.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-137"
+          }
+        ],
+        "chat": []
+      }
+    }
+  },
+  {
+    "id": "us-138",
+    "key": "US-138",
+    "type": "Task",
+    "title": "Translate the portal to German",
+    "priority": "Low",
+    "project_id": "p-7120",
+    "column": "to-refine",
+    "raw": "translate the portal to german",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Translate the portal to German\n\nAs a **user**, I want: translate the portal to german.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-138"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      }
+    },
+    "clarification": {
+      "id": "q-138",
+      "stage": "refinement",
+      "intro": "A few questions before I write the document.",
+      "questions": [
+        {
+          "question": "Who is the main user of this feature?",
+          "header": "Users",
+          "options": [
+            {
+              "label": "Treasurers",
+              "description": "Day-to-day cash operations."
+            },
+            {
+              "label": "Accountants",
+              "description": "Month-end closing and reconciliation."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "us-139",
+    "key": "US-139",
+    "type": "Story",
+    "title": "Cash forecast for the next 13 weeks",
+    "priority": "High",
+    "project_id": "p-6804",
+    "column": "to-specify",
+    "raw": "cash forecast for the next 13 weeks",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Cash forecast for the next 13 weeks\n\nAs a **cash manager**, I want a 13-week cash forecast so that I can anticipate shortfalls.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-139"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Cash forecast for the next 13 weeks\n\nAs a **cash manager**, I want a 13-week cash forecast so that I can anticipate shortfalls.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-139"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": []
+      }
+    }
+  },
+  {
+    "id": "us-140",
+    "key": "US-140",
+    "type": "Story",
+    "title": "Show FX rate history per currency",
+    "priority": "Medium",
+    "project_id": "p-6804",
+    "column": "to-specify",
+    "raw": "show fx rate history per currency",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Show FX rate history per currency\n\nAs a **user**, I want: show fx rate history per currency.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-140"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Show FX rate history per currency\n\nAs a **user**, I want: show fx rate history per currency.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-140"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      }
+    },
+    "parent_key": "US-114"
+  },
+  {
+    "id": "us-141",
+    "key": "US-141",
+    "type": "Bug",
+    "title": "Session expires during long exports",
+    "priority": "Medium",
+    "project_id": "p-7120",
+    "column": "to-specify",
+    "raw": "session expires during long exports",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Session expires during long exports\n\nAs a **user**, I want my session to stay open while an export runs.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-141"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Session expires during long exports\n\nAs a **user**, I want my session to stay open while an export runs.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-141"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "rejected",
+          "by": "Architect"
+        }
+      }
+    }
+  },
+  {
+    "id": "us-142",
+    "key": "US-142",
+    "type": "Task",
+    "title": "Index the transactions table by value date",
+    "priority": "Low",
+    "project_id": "p-6804",
+    "column": "to-specify",
+    "raw": "index the transactions table by value date",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Index the transactions table by value date\n\nAs a **developer**, I want the transactions table indexed by value date so that date filters are fast.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-142"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Index the transactions table by value date\n\nAs a **developer**, I want the transactions table indexed by value date so that date filters are fast.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-142"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": []
+      }
+    },
+    "parent_key": "US-112"
+  },
+  {
+    "id": "us-143",
+    "key": "US-143",
+    "type": "Story",
+    "title": "Email digest of rejected payments",
+    "priority": "Medium",
+    "project_id": "p-6804",
+    "column": "review-for-dev",
+    "raw": "email digest of rejected payments",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Email digest of rejected payments\n\nAs a **treasurer**, I want a daily digest of rejected payments.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-143"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Email digest of rejected payments\n\nAs a **treasurer**, I want a daily digest of rejected payments.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-143"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "Architect"
+        }
+      },
+      "plan": {
+        "markdown": "## Implementation plan\n\n1. **Extend the API**\n   `src/api/`\n2. **Update the screen**\n   `src/pages/`",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-143"
+          }
+        ],
+        "chat": []
+      }
+    },
+    "parent_key": "US-118"
+  },
+  {
+    "id": "us-144",
+    "key": "US-144",
+    "type": "Task",
+    "title": "Virtualize the journal table",
+    "priority": "Medium",
+    "project_id": "p-6804",
+    "column": "review-for-dev",
+    "raw": "virtualize the journal table",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Virtualize the journal table\n\nAs a **user**, I want: virtualize the journal table.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-144"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Virtualize the journal table\n\nAs a **user**, I want: virtualize the journal table.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-144"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "Architect"
+        }
+      }
+    },
+    "parent_key": "US-112"
+  },
+  {
+    "id": "us-145",
+    "key": "US-145",
+    "type": "Story",
+    "title": "Two-factor authentication for approvers",
+    "priority": "High",
+    "project_id": "p-7120",
+    "column": "review-for-dev",
+    "raw": "two-factor authentication for approvers",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Two-factor authentication for approvers\n\nAs an **approver**, I want to confirm approvals with a second factor.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-145"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Two-factor authentication for approvers\n\nAs an **approver**, I want to confirm approvals with a second factor.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-145"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "Architect"
+        }
+      },
+      "plan": {
+        "markdown": "## Implementation plan\n\n1. **Extend the API**\n   `src/api/`\n2. **Update the screen**\n   `src/pages/`",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-145"
+          }
+        ],
+        "chat": []
+      }
+    }
+  },
+  {
+    "id": "us-146",
+    "key": "US-146",
+    "type": "Bug",
+    "title": "CSV import fails on semicolon separators",
+    "priority": "High",
+    "project_id": "p-6804",
+    "column": "coding",
+    "raw": "csv import fails on semicolon separators",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## CSV import fails on semicolon separators\n\nAs an **accountant**, I want to import CSV files that use semicolons.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-146"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## CSV import fails on semicolon separators\n\nAs an **accountant**, I want to import CSV files that use semicolons.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-146"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "Architect"
+        }
+      },
+      "plan": {
+        "markdown": "## Implementation plan\n\n1. **Extend the API**\n   `src/api/`\n2. **Update the screen**\n   `src/pages/`",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-146"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "DEV"
+        }
+      }
+    },
+    "coding_agent": {
+      "agent": "OpenCode",
+      "status": "pr-opened",
+      "started_at": "2026-11-24T09:12:00Z",
+      "branch": "feat/TCAAS6804-146-csv-import-fails",
+      "pull_request": {
+        "number": 46,
+        "url": "https://gitlab.example.com/merge_requests/46",
+        "additions": 206,
+        "deletions": 26,
+        "ci": "passed"
+      }
+    }
+  },
+  {
+    "id": "us-147",
+    "key": "US-147",
+    "type": "Story",
+    "title": "Account nicknames",
+    "priority": "Low",
+    "project_id": "p-7120",
+    "column": "coding",
+    "raw": "account nicknames",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Account nicknames\n\nAs a **user**, I want to give my accounts a nickname.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-147"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Account nicknames\n\nAs a **user**, I want to give my accounts a nickname.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-147"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "Architect"
+        }
+      },
+      "plan": {
+        "markdown": "## Implementation plan\n\n1. **Extend the API**\n   `src/api/`\n2. **Update the screen**\n   `src/pages/`",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TRP7120-147"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "DEV"
+        }
+      }
+    },
+    "coding_agent": {
+      "agent": "OpenCode",
+      "status": "working",
+      "started_at": "2026-11-24T09:12:00Z",
+      "branch": "feat/TRP7120-147-account-nicknames"
+    }
+  },
+  {
+    "id": "us-148",
+    "key": "US-148",
+    "type": "Task",
+    "title": "Server-side aggregation for studio charts",
+    "priority": "Medium",
+    "project_id": "p-6804",
+    "column": "coding",
+    "raw": "server-side aggregation for studio charts",
+    "context_links": [],
+    "stages": {
+      "authoring": {
+        "markdown": "## Server-side aggregation for studio charts\n\nAs a **developer**, I want chart data aggregated on the server.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-148"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "PO"
+        }
+      },
+      "refinement": {
+        "markdown": "## Server-side aggregation for studio charts\n\nAs a **developer**, I want chart data aggregated on the server.\n\n### Acceptance criteria\n- **Given** the feature is enabled, **when** I use it, **then** it behaves as described.\n- **Given** an error occurs, **then** a clear message is shown.",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-148"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "BA"
+        }
+      },
+      "specification": {
+        "markdown": "## Spec analysis\n\n### What fits\n- The existing module can be extended without a migration.\n\n### Points of attention\n- Check the impact on the existing API contract.",
+        "sources": [
+          {
+            "tool": "GitLab",
+            "label": "src/"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "Architect"
+        }
+      },
+      "plan": {
+        "markdown": "## Implementation plan\n\n1. **Extend the API**\n   `src/api/`\n2. **Update the screen**\n   `src/pages/`",
+        "sources": [
+          {
+            "tool": "Jira",
+            "label": "TCAAS6804-148"
+          }
+        ],
+        "chat": [],
+        "review": {
+          "decision": "approved",
+          "by": "DEV"
+        }
+      }
+    },
+    "parent_key": "US-112",
+    "coding_agent": {
+      "agent": "OpenCode",
+      "status": "failed",
+      "started_at": "2026-11-24T09:12:00Z",
+      "branch": "feat/TCAAS6804-148-server-side-aggregation-for",
+      "pull_request": {
+        "number": 48,
+        "url": "https://gitlab.example.com/merge_requests/48",
+        "additions": 208,
+        "deletions": 28,
+        "ci": "failed"
+      }
+    }
   }
 ]

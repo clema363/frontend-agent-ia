@@ -236,7 +236,12 @@ export function KanbanPage() {
 
         {view === 'board' ? (
           // Linear-style board: fixed-width columns that scroll horizontally, flat cards.
-          <div className="-mx-1 mt-4 flex min-h-0 flex-1 gap-3 overflow-x-auto px-1 pb-1">
+          // Horizontal swipes always scroll the board; a vertical wheel scrolls the board too
+          // when the pointer is not over a column list that can itself scroll.
+          <div
+            className="-mx-1 mt-4 flex min-h-0 flex-1 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1 pb-1"
+            onWheel={scrollBoardWithWheel}
+          >
             {kanbanColumns.map((column, index) => {
               const columnStories = stories.filter((story) => story.column === column.id)
               return (
@@ -252,7 +257,8 @@ export function KanbanPage() {
                     // New stories always start in the first column.
                     add={index === 0 ? newStoryDialog(<ColumnButton label="New US"><Plus /></ColumnButton>) : undefined}
                   />
-                  <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pt-2 pb-1">
+                  {/* Vertical-only scroller: overscroll-y keeps horizontal swipes chaining to the board. */}
+                  <div data-column-list className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-2 pb-1">
                     {columnStories.map((story) => (
                       <StoryCard key={story.id} {...cardProps(story)} project={projectName(story)} />
                     ))}
@@ -283,6 +289,14 @@ export function KanbanPage() {
         </div>
       </>
     )
+  }
+
+  // Mouse wheels only emit deltaY: turn it into horizontal board scrolling outside scrollable column lists.
+  function scrollBoardWithWheel(event: React.WheelEvent<HTMLDivElement>) {
+    if (event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+    const list = (event.target as HTMLElement).closest<HTMLElement>('[data-column-list]')
+    if (list && list.scrollHeight > list.clientHeight) return
+    event.currentTarget.scrollLeft += event.deltaY
   }
 
   type Column = (typeof kanbanColumns)[number]
