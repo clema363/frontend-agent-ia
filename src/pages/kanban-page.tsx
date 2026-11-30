@@ -1,17 +1,25 @@
 import { useState, type ReactNode } from 'react'
 import type * as React from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { Bot, GitPullRequest, Loader, MessageCircleQuestion, MessageSquareText, Plus, SquareKanban, TriangleAlert } from 'lucide-react'
+import { Bot, EyeOff, GitPullRequest, Loader, MessageCircleQuestion, MessageSquareText, MoreHorizontal, Plus, SquareKanban, TriangleAlert } from 'lucide-react'
 import { BoardScroller } from '@/components/kanban/board-scroller'
 import { CodingAgentChip } from '@/components/kanban/coding-agent'
-import { ColumnIcon, IssueTypeIcon, PriorityIcon } from '@/components/kanban/issue-meta'
+import { ColumnIcon, IssueTypeIcon, PriorityBars, PriorityIcon } from '@/components/kanban/issue-meta'
 import { KanbanToolbar, type FilterKey, type KanbanFilters, type KanbanScope, type KanbanView } from '@/components/kanban/kanban-toolbar'
 import { NewStoryDialog, type NewStoryInput } from '@/components/kanban/new-story-dialog'
 import { PageHeader } from '@/components/layout/page-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { kanbanColumnStyle, useTheme } from '@/lib/theme'
-import { cn } from '@/lib/utils'
+import { cn, timeAgo } from '@/lib/utils'
 import { ApiError } from '@/api/client'
 import { toApiError } from '@/api/rtk-api'
 import { useJournal, useMe, useProjects, useSavePreferences, useStories, useStoryMutations, useUpdateMe } from '@/api/hooks'
@@ -136,6 +144,12 @@ export function KanbanPage() {
   const { data: journal = [] } = useJournal()
   const commentCount = (story: UserStory) =>
     journal.filter((entry) => entry.usId === story.id && entry.detail && (entry.action === 'refused' || entry.action === 'rejected')).length
+  // Latest journal entry per story: the card's "updated … ago" hint.
+  const lastActivity = new Map<string, string>()
+  for (const entry of journal) {
+    const current = lastActivity.get(entry.usId)
+    if (!current || entry.at > current) lastActivity.set(entry.usId, entry.at)
+  }
   const projectName = (story: UserStory) => projects.find((item) => item.id === story.projectId)?.name
   const cardProps = (story: UserStory) => ({
     story,
@@ -190,28 +204,32 @@ export function KanbanPage() {
         )}
 
         {view === 'board' ? (
-          // Multica-style board: fixed-width columns on a canvas that pans left and right.
-          <BoardScroller className="px-4 pt-3 pb-2">
+          // Multica board metrics: 280px columns (p-2, then a p-1 card area), 16px apart, 8px between cards.
+          <BoardScroller className="gap-4 px-4 pt-3 pb-2">
             {visibleColumns.map((column) => {
               const columnStories = stories.filter((story) => story.column === column.id)
               return (
                 <section
                   key={column.id}
-                  className="flex min-h-0 w-80 shrink-0 flex-col rounded-xl p-1"
+                  className="flex min-h-0 w-[280px] shrink-0 flex-col rounded-xl bg-[color-mix(in_oklab,var(--muted)_40%,transparent)] p-2"
                   style={kanbanColumnStyle(theme.kanbanColumns[column.id])}
                 >
-                  <ColumnHeader
+                  <BoardColumnHeader
                     column={column}
                     count={columnStories.length}
-                    className="h-9 px-2"
+                    onHide={filters.column.length ? undefined : () => toggleColumn(column.id)}
                     // New stories always start in the first column.
                     add={column.id === kanbanColumns[0].id ? newStoryDialog(<ColumnButton label="New US"><Plus /></ColumnButton>) : undefined}
                   />
                   {/* Vertical-only scroller: overscroll-y keeps horizontal swipes chaining to the board. */}
-                  <div data-column-list className="-mx-1 flex min-h-0 flex-1 cursor-auto flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-2 pb-1 scrollbar-thin">
-                    {columnStories.map((story) => (
-                      <StoryCard key={story.id} {...cardProps(story)} role={role} />
-                    ))}
+                  <div data-column-list className="flex min-h-0 flex-1 cursor-auto flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-lg p-1 scrollbar-thin">
+                    {columnStories.length === 0 ? (
+                      <p className="py-8 text-center text-xs text-muted-foreground">No US</p>
+                    ) : (
+                      columnStories.map((story) => (
+                        <StoryCard key={story.id} {...cardProps(story)} role={role} updatedAt={lastActivity.get(story.id)} />
+                      ))
+                    )}
                   </div>
                 </section>
               )
@@ -225,7 +243,7 @@ export function KanbanPage() {
               const columnStories = stories.filter((story) => story.column === column.id)
               return (
                 <section key={column.id}>
-                  <ColumnHeader column={column} count={columnStories.length} className="h-9 rounded-md bg-muted/50 px-3" showAgent />
+                  <ColumnHeader column={column} count={columnStories.length} className="h-9 rounded-md bg-muted/50 px-3" />
                   {columnStories.length > 0 && (
                     <ul className="divide-y">
                       {columnStories.map((story) => (
@@ -245,29 +263,57 @@ export function KanbanPage() {
 
   type Column = (typeof kanbanColumns)[number]
 
-  function ColumnHeader({ column, count, className, showAgent, add }: { column: Column; count: number; className?: string; showAgent?: boolean; add?: ReactNode }) {
+  function ColumnHeader({ column, count, className }: { column: Column; count: number; className?: string }) {
     return (
       <h2 className={cn('flex items-center gap-2 text-sm font-medium', className)}>
         <ColumnIcon column={column.id} />
         {column.title}
         <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
-        {showAgent ? (
-          <span className="ml-2 flex items-center gap-1 text-xs font-normal text-muted-foreground">
-            <Bot className="size-3.5" aria-hidden="true" />
-            {column.agent}
-          </span>
-        ) : (
-          <span className="ml-auto flex items-center gap-0.5">
-            {add}
-            <Tooltip>
-              <TooltipTrigger render={<ColumnButton label={column.agent} />}>
-                <Bot />
-              </TooltipTrigger>
-              <TooltipContent>{column.agent}</TooltipContent>
-            </Tooltip>
-          </span>
-        )}
+        <span className="ml-2 flex items-center gap-1 text-xs font-normal text-muted-foreground">
+          <Bot className="size-3.5" aria-hidden="true" />
+          {column.agent}
+        </span>
       </h2>
+    )
+  }
+
+  // Board column header (Multica): status icon, title and count on the left; menu and add on the right.
+  function BoardColumnHeader({ column, count, add, onHide }: { column: Column; count: number; add?: ReactNode; onHide?: () => void }) {
+    return (
+      <div className="mb-2 flex h-7 items-center justify-between gap-2 px-1.5">
+        <h2 className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+            <ColumnIcon column={column.id} className="size-3" />
+            <span className="truncate">{column.title}</span>
+          </span>
+          <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+        </h2>
+        <div className="flex shrink-0 items-center gap-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<ColumnButton label="Column actions" />}>
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="flex items-center gap-1.5">
+                  <Bot className="size-3.5" aria-hidden="true" />
+                  {column.agent}
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              {onHide && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={onHide}>
+                    <EyeOff />
+                    Hide column
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {add}
+        </div>
+      </div>
     )
   }
 
@@ -276,7 +322,7 @@ export function KanbanPage() {
       <button
         type="button"
         aria-label={label}
-        className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
+        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-3.5"
         {...props}
       />
     )
@@ -290,66 +336,93 @@ export function KanbanPage() {
     onOpen: () => void
   }
 
-  // Card: key and parent, type and priority, title, then the stage agent, comments and reviewers.
-  function StoryCard({ story, mine, comments, onOpen, role }: StoryItemProps & { role: Role }) {
+  // Card, laid out like Multica's board card: priority + key, title, chips, then assignee and last update.
+  function StoryCard({ story, mine, comments, onOpen, role, updatedAt }: StoryItemProps & { role: Role; updatedAt?: string }) {
     const stage = stageForColumn(story.column)
     const status = storyStatus(story)
+    const hasChips = Boolean(story.parentKey) || status === 'needs-input' || status === 'changes-requested' || comments > 0 || Boolean(story.codingAgent?.pullRequest || story.codingAgent?.status === 'failed')
     return (
       <article
         className={cn(
-          'relative flex flex-col gap-2 rounded-xl border border-black/5 bg-card/85 p-3 text-sm text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-colors hover:bg-card dark:border-white/10',
-          mine && 'ring-1 ring-primary/30',
+          'relative rounded-lg border-[0.5px] border-border bg-card px-2.5 py-3 text-card-foreground shadow-[0_1px_2px_rgb(15_23_42/0.04),0_1px_1px_rgb(15_23_42/0.03)] transition-colors hover:border-foreground/15 hover:bg-muted dark:shadow-[0_1px_2px_rgb(0_0_0/0.2),0_1px_1px_rgb(0_0_0/0.16)]',
+          mine && 'ring-1 ring-primary/40',
         )}
       >
-        <div className="flex h-5 items-center gap-1.5 text-xs">
-          <span className="font-mono text-muted-foreground">{story.key}</span>
-          {story.parentKey && (
-            <span className="rounded bg-muted px-1 py-px text-[10px] font-semibold text-foreground/70">{story.parentKey}</span>
-          )}
-          <span className="ml-auto flex items-center gap-1.5">
-            <IssueTypeIcon type={story.type} />
-            <PriorityIcon priority={story.priority} />
-          </span>
+        {/* Row 1: priority + key (left), agent activity (right). */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="inline-flex size-5 shrink-0 items-center justify-center">
+              <PriorityBars priority={story.priority} className={priorityColor[story.priority]} />
+            </span>
+            <p className="truncate text-xs text-muted-foreground">{story.key}</p>
+            <IssueTypeIcon type={story.type} className="size-3" />
+          </div>
+          {status === 'agent-working' && <Loader className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label={`${stage?.agent ?? 'Agent'} is working`} />}
         </div>
-        <h3 className="line-clamp-3 leading-snug font-medium">
-          {/* The button's expanded pseudo-element makes the entire card clickable. */}
+
+        {/* Row 2: title. The button's expanded pseudo-element makes the entire card clickable. */}
+        <h3 className="mt-1 line-clamp-2 text-sm leading-snug font-medium">
           <button
             type="button"
             onClick={onOpen}
-            className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {story.title}
           </button>
         </h3>
-        <div className="flex min-h-6 items-center gap-2 text-xs text-muted-foreground">
-          {story.codingAgent ? (
-            <MergeRequestStatus run={story.codingAgent} />
+
+        {/* Chip row: parent epic, questions, review comments, merge request. */}
+        {hasChips && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {story.parentKey && <Chip>{story.parentKey}</Chip>}
+            {status === 'needs-input' && (
+              <Chip className="bg-primary/10 text-primary" title={`${stage?.agent} has questions for you`}>
+                <MessageCircleQuestion className="size-3" aria-hidden="true" />
+                Questions
+              </Chip>
+            )}
+            {(comments > 0 || status === 'changes-requested') && (
+              <Chip
+                className={cn(status === 'changes-requested' && 'bg-amber-500/10 text-amber-700 dark:text-amber-400')}
+                title={status === 'changes-requested' ? 'Changes requested' : `${comments} comments`}
+              >
+                <MessageSquareText className="size-3" aria-hidden="true" />
+                {comments > 0 ? comments : 'Changes'}
+              </Chip>
+            )}
+            {(story.codingAgent?.pullRequest || story.codingAgent?.status === 'failed') && <MergeRequestChip run={story.codingAgent} />}
+          </div>
+        )}
+
+        {/* Meta row: assignee agent (left), reviewers or last update (right). */}
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <AgentFace column={story.column} working={status === 'agent-working' || story.codingAgent?.status === 'working'} />
+            <span className="min-w-0 truncate text-xs text-foreground">{story.codingAgent?.agent ?? stage?.agent ?? 'OpenCode'}</span>
+          </span>
+          {status === 'to-review' && stage ? (
+            <Reviewers approvers={stage.approvers} role={role} mine={mine} />
           ) : (
-            stage && (
-              <span className="flex min-w-0 items-center gap-1.5" title={status === 'agent-working' ? `${stage.agent} is working` : stage.agent}>
-                <AgentFace column={story.column} working={status === 'agent-working'} />
-                <span className="truncate">{stage.agent}</span>
-              </span>
-            )
+            updatedAt && <span className="shrink-0 text-xs text-muted-foreground">Updated {timeAgo(updatedAt)}</span>
           )}
-          {status === 'needs-input' && (
-            <span className="flex items-center gap-1 text-primary" title={`${stage?.agent} has questions for you`}>
-              <MessageCircleQuestion className="size-3.5" aria-hidden="true" />
-              Questions
-            </span>
-          )}
-          {(comments > 0 || status === 'changes-requested') && (
-            <span
-              className={cn('flex items-center gap-1 tabular-nums', status === 'changes-requested' && 'text-amber-700 dark:text-amber-400')}
-              title={status === 'changes-requested' ? 'Changes requested' : `${comments} comments`}
-            >
-              <MessageSquareText className="size-3.5" aria-hidden="true" />
-              {comments > 0 ? comments : 'Changes'}
-            </span>
-          )}
-          {status === 'to-review' && stage && <Reviewers approvers={stage.approvers} role={role} mine={mine} />}
         </div>
       </article>
+    )
+  }
+
+  const priorityColor: Record<UserStory['priority'], string> = {
+    High: 'text-orange-500',
+    Medium: 'text-amber-500',
+    Low: 'text-muted-foreground',
+  }
+
+  // Small rounded chip (Multica's project / label chips).
+  function Chip({ className, ...props }: React.ComponentProps<'span'>) {
+    return (
+      <span
+        className={cn('inline-flex max-w-40 items-center gap-1 rounded-full bg-muted/60 px-1.5 py-0.5 text-[11px] leading-[15px] text-muted-foreground', className)}
+        {...props}
+      />
     )
   }
 
@@ -379,13 +452,13 @@ export function KanbanPage() {
   // Roles expected to approve, as stacked avatars; the viewer's own role is ringed.
   function Reviewers({ approvers, role, mine }: { approvers: Role[]; role: Role; mine: boolean }) {
     return (
-      <span className="ml-auto flex items-center -space-x-1.5" title={`Validation by ${approvers.join(' or ')}`}>
+      <span className="ml-auto flex shrink-0 items-center -space-x-1" title={`Validation by ${approvers.join(' or ')}`}>
         {approvers.map((approver) => (
           <span
             key={approver}
             className={cn(
-              'flex size-6 items-center justify-center rounded-full border-2 border-card text-[9px] font-semibold',
-              mine && approver === role ? 'z-10 bg-primary/10 text-primary ring-2 ring-primary' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200',
+              'flex size-5 items-center justify-center rounded-full border-2 border-card text-[8px] font-semibold',
+              mine && approver === role ? 'z-10 bg-primary/10 text-primary ring-1 ring-primary' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200',
             )}
           >
             {approver.slice(0, 2).toUpperCase()}
@@ -396,29 +469,15 @@ export function KanbanPage() {
   }
 
   // Coding column footer: merge request state instead of the stage agent.
-  function MergeRequestStatus({ run }: { run: NonNullable<UserStory['codingAgent']> }) {
+  // Coding column chip: merge request and pipeline state.
+  function MergeRequestChip({ run }: { run: NonNullable<UserStory['codingAgent']> }) {
     const mr = run.pullRequest
-    if (run.status === 'failed' || mr?.ci === 'failed') {
-      return (
-        <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
-          <GitPullRequest className="size-3.5" aria-hidden="true" />
-          {mr ? `CI failed !${mr.number}` : 'Failed'}
-        </span>
-      )
-    }
-    if (mr) {
-      return (
-        <span className="flex items-center gap-1.5 text-green-600 dark:text-green-400">
-          <GitPullRequest className="size-3.5" aria-hidden="true" />
-          MR created !{mr.number}
-        </span>
-      )
-    }
+    const failed = run.status === 'failed' || mr?.ci === 'failed'
     return (
-      <span className="flex items-center gap-1.5">
-        <AgentFace column="coding" working={run.status === 'working'} />
-        {run.agent} is coding
-      </span>
+      <Chip className={failed ? 'bg-red-500/10 text-red-600 dark:text-red-400' : 'bg-green-500/10 text-green-700 dark:text-green-400'}>
+        <GitPullRequest className="size-3" aria-hidden="true" />
+        {failed ? (mr ? `CI failed !${mr.number}` : 'Failed') : `MR !${mr?.number}`}
+      </Chip>
     )
   }
 

@@ -11,6 +11,7 @@ import {
 import { QuestionPrompt } from '@/components/ai/question-prompt'
 import { OpencodeSession } from '@/components/kanban/opencode-session'
 import { AgentActivity } from '@/components/kanban/agent-activity'
+import { StoryActivity } from '@/components/kanban/story-activity'
 import { ApproveStoryDialog } from '@/components/kanban/approve-story-dialog'
 import { IssueTypeIcon, PriorityIcon } from '@/components/kanban/issue-meta'
 import { Markdown } from '@/components/markdown'
@@ -261,6 +262,9 @@ export function StoryDetail({ story, role, approving = false, answering = false,
           )}
         </div>
       )}
+
+      {/* Story-wide history: who did what, and where each approval sent the US. */}
+      <StoryActivity story={story} />
 
       {asking && (
         // Docked where the composer sits, so the questions stay in reach while the page scrolls.

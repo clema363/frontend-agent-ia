@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-// Column width (w-80) plus the gap (gap-3): one arrow click moves the board by one column.
-const COLUMN_STEP = 320 + 12
+// Column width (280px) plus the gap (gap-4): one arrow click moves the board by one column.
+const COLUMN_STEP = 280 + 16
 
 // Horizontal board container. The board moves left and right with:
 // - a horizontal swipe, Shift + wheel, or a plain vertical wheel outside a scrollable column;
@@ -78,7 +78,7 @@ export function BoardScroller({ children, className }: { children: ReactNode; cl
       <div
         ref={ref}
         className={cn(
-          'flex min-h-0 flex-1 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-thin',
+          'flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-thin',
           dragging ? 'cursor-grabbing select-none' : 'cursor-grab',
           className,
         )}
