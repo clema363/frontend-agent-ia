@@ -1,42 +1,43 @@
 import { useState, type ReactNode } from 'react'
 import type * as React from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { Bot, CircleCheck, Columns3, Filter, FolderOpen, GitPullRequest, List, Loader, MessageCircleQuestion, MessageSquareText, Plus, SquareKanban, TriangleAlert, X } from 'lucide-react'
-import { AgentAvatar, CodingAgentChip } from '@/components/kanban/coding-agent'
-import { ColumnIcon, IssueTypeDot, IssueTypeIcon, PriorityBars, PriorityIcon } from '@/components/kanban/issue-meta'
+import { Bot, GitPullRequest, Loader, MessageCircleQuestion, MessageSquareText, Plus, SquareKanban, TriangleAlert } from 'lucide-react'
+import { BoardScroller } from '@/components/kanban/board-scroller'
+import { CodingAgentChip } from '@/components/kanban/coding-agent'
+import { ColumnIcon, IssueTypeIcon, PriorityIcon } from '@/components/kanban/issue-meta'
+import { KanbanToolbar, type FilterKey, type KanbanFilters, type KanbanScope, type KanbanView } from '@/components/kanban/kanban-toolbar'
 import { NewStoryDialog, type NewStoryInput } from '@/components/kanban/new-story-dialog'
 import { PageHeader } from '@/components/layout/page-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { kanbanColumnStyle, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { ApiError } from '@/api/client'
 import { toApiError } from '@/api/rtk-api'
 import { useJournal, useMe, useProjects, useSavePreferences, useStories, useStoryMutations, useUpdateMe } from '@/api/hooks'
-import { issueTypes, kanbanColumns, roles, type NewStoryRequest, type Role, type UserStory } from '@/lib/domain'
+import { issueTypes, kanbanColumns, priorities, type KanbanColumnId, type NewStoryRequest, type Role, type UserStory } from '@/lib/domain'
 import { canReview, stageForColumn, storyStatus } from '@/lib/story-workflow'
 
-const ALL_PROJECTS = 'all'
+const filterKeys: FilterKey[] = ['project', 'type', 'priority', 'column']
+const columnIds = kanbanColumns.map((column) => column.id)
 
-type KanbanView = 'board' | 'list'
-
-const roleOptions = roles.map((role) => ({ value: role, label: role }))
-const typeOptions = [
-  { value: 'all', label: 'All issue types' },
-  ...issueTypes.map((type) => ({ value: type, label: type })),
-]
+// Reads a comma-separated URL list, keeping only known values when a whitelist is given.
+function readList<T extends string>(params: URLSearchParams, key: string, allowed?: readonly T[]): T[] {
+  const values = (params.get(key) ?? '').split(',').filter(Boolean) as T[]
+  return allowed ? values.filter((value) => allowed.includes(value)) : values
+}
 
 export function KanbanPage() {
   // Kanban filters stay in the URL and are preserved when returning from a ticket.
   const [searchParams, setSearchParams] = useSearchParams()
   const { theme } = useTheme()
-  const projectId = searchParams.get('project') ?? ALL_PROJECTS
-  const requestedType = searchParams.get('type')
-  const issueType = issueTypes.find((type) => type === requestedType) ?? 'all'
-  const onlyMyReview = searchParams.get('review') === 'mine'
+  const filters: KanbanFilters = {
+    project: readList(searchParams, 'project'),
+    type: readList(searchParams, 'type', issueTypes),
+    priority: readList(searchParams, 'priority', priorities),
+    column: readList(searchParams, 'column', columnIds),
+  }
+  const scope: KanbanScope = searchParams.get('review') === 'mine' ? 'mine' : 'all'
   const navigate = useNavigate()
   const selectedStoryId = searchParams.get('us')
   function updateParams(changes: Record<string, string | null>) {
@@ -52,9 +53,13 @@ export function KanbanPage() {
       { replace: true },
     )
   }
-  function setProjectId(value: string) {
-    updateParams({ project: value === ALL_PROJECTS ? null : value })
+  function toggleFilter(key: FilterKey, value: string) {
+    const current = filters[key] as string[]
+    const next = current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
+    updateParams({ [key]: next.length ? next.join(',') : null })
   }
+  const clearFilters = () => updateParams(Object.fromEntries(filterKeys.map((key) => [key, null])))
+
   const returnParams = new URLSearchParams(searchParams)
   returnParams.delete('us')
   const returnTo = `/kanban${returnParams.size ? `?${returnParams}` : ''}`
@@ -70,18 +75,16 @@ export function KanbanPage() {
   const { data: allStories = [] } = useStories()
   const { data: projects = [] } = useProjects()
   const mutations = useStoryMutations()
+  const matches = <T extends string>(values: T[], value: T) => values.length === 0 || values.includes(value)
   const matchingStories = allStories.filter(
-    (story) => (projectId === ALL_PROJECTS || story.projectId === projectId)
-      && (issueType === 'all' || story.type === issueType),
+    (story) => matches(filters.project, story.projectId)
+      && matches(filters.type, story.type)
+      && matches(filters.priority, story.priority)
+      && matches(filters.column, story.column),
   )
   const mineCount = matchingStories.filter((story) => canReview(story, role)).length
-  const stories = onlyMyReview ? matchingStories.filter((story) => canReview(story, role)) : matchingStories
-  const hasFilters = projectId !== ALL_PROJECTS || issueType !== 'all' || onlyMyReview
-
-  const projectOptions = [
-    { value: ALL_PROJECTS, label: 'All projects' },
-    ...projects.map((project) => ({ value: project.id, label: project.name })),
-  ]
+  const stories = scope === 'mine' ? matchingStories.filter((story) => canReview(story, role)) : matchingStories
+  const hasFilters = filterKeys.some((key) => filters[key].length > 0) || scope === 'mine'
 
   const onError = (cause: Error) => setError(cause instanceof ApiError ? describe(cause) : cause.message)
   const onSuccess = () => setError(undefined)
@@ -116,6 +119,19 @@ export function KanbanPage() {
     savePreferences.trigger({ kanbanView: value })
   }
 
+  // Columns hidden from the board (Display menu), saved in the user's preferences.
+  // savePreferences patches the cached profile optimistically, so the toggle is instant.
+  const savedHidden = me?.preferences?.hiddenColumns
+  const hidden = Array.isArray(savedHidden) ? savedHidden.filter((id): id is KanbanColumnId => columnIds.includes(id)) : []
+  function toggleColumn(column: KanbanColumnId) {
+    const next = hidden.includes(column) ? hidden.filter((id) => id !== column) : [...hidden, column]
+    savePreferences.trigger({ hiddenColumns: next })
+  }
+  // A stage filter shows exactly the filtered columns; otherwise the Display preference applies.
+  const visibleColumns = kanbanColumns.filter((column) =>
+    filters.column.length ? filters.column.includes(column.id) : !hidden.includes(column.id),
+  )
+
   // Comment counts per story, read from the journal.
   const { data: journal = [] } = useJournal()
   const commentCount = (story: UserStory) =>
@@ -141,108 +157,42 @@ export function KanbanPage() {
     <>
       <PageHeader title="Kanban" icon={SquareKanban} actions={newStoryDialog()} />
 
-      {/* Full-height page: only the columns (or the list) scroll, the filters stay in place. */}
-      <div className="flex min-h-0 flex-1 flex-col px-6 pt-6 pb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select items={projectOptions} value={projectId} onValueChange={(value) => setProjectId(value ?? ALL_PROJECTS)}>
-            <SelectTrigger className="w-52 justify-start hover:bg-interaction-hover data-popup-open:bg-interaction-selected" aria-label="Project">
-              <FolderOpen className="text-muted-foreground" aria-hidden="true" />
-              <SelectValue className="flex-1 text-left" />
-            </SelectTrigger>
-            <SelectContent className="[&_[role=listbox]]:flex [&_[role=listbox]]:flex-col [&_[role=listbox]]:gap-[2px] [&_[role=listbox]]:p-[2px]">
-              {projectOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value} className="focus:bg-interaction-hover data-highlighted:bg-interaction-hover data-selected:bg-interaction-selected">
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select items={roleOptions} value={role} onValueChange={(value) => value && updateMe.trigger({ role: value as Role })}>
-            <SelectTrigger className="w-36 justify-start" aria-label="View as">
-              <span className="text-muted-foreground">View as</span>
-              <SelectValue className="flex-1 text-left" />
-            </SelectTrigger>
-            <SelectContent>
-              {roleOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            items={typeOptions}
-            value={issueType}
-            onValueChange={(value) => updateParams({ type: !value || value === 'all' ? null : value })}
-          >
-            <SelectTrigger className="w-40 justify-start" aria-label="Issue type">
-              <Filter className="text-muted-foreground" aria-hidden="true" />
-              <SelectValue className="flex-1 text-left" />
-            </SelectTrigger>
-            <SelectContent>
-              {typeOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.value !== 'all' && <IssueTypeIcon type={option.value as UserStory['type']} />}
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Toggle
-            variant="outline"
-            pressed={onlyMyReview}
-            onPressedChange={(pressed) => updateParams({ review: pressed ? 'mine' : null })}
-            aria-label="Your review"
-            title={`Documents ready for validation as ${role}`}
-          >
-            <CircleCheck />
-            Your review
-            <span className="text-xs text-muted-foreground tabular-nums">{mineCount}</span>
-          </Toggle>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {stories.length} US{mineCount > 0 && <> · <span className="text-primary">{mineCount} waiting for you</span></>}
-          </span>
-          {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={() => updateParams({ project: null, type: null, review: null })}>
-              <X />
-              Clear filters
-            </Button>
-          )}
-
-          <div className="ml-auto flex items-center rounded-lg border p-0.5" role="group" aria-label="Display">
-            <Toggle size="sm" pressed={view === 'board'} onPressedChange={() => setView('board')} aria-label="Board view">
-              <Columns3 />
-              Board
-            </Toggle>
-            <Toggle size="sm" pressed={view === 'list'} onPressedChange={() => setView('list')} aria-label="List view">
-              <List />
-              List
-            </Toggle>
-          </div>
-        </div>
+      {/* Full-height page: the toolbar stays on top, only the board (or the list) scrolls. */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <KanbanToolbar
+          scope={scope}
+          onScopeChange={(value) => updateParams({ review: value === 'mine' ? 'mine' : null })}
+          counts={{ all: matchingStories.length, mine: mineCount }}
+          filters={filters}
+          onToggleFilter={toggleFilter}
+          onClearFilter={(key) => updateParams({ [key]: null })}
+          onClearAll={clearFilters}
+          projects={projects}
+          view={view}
+          onViewChange={setView}
+          role={role}
+          onRoleChange={(value: Role) => updateMe.trigger({ role: value })}
+          hiddenColumns={hidden}
+          onToggleColumn={toggleColumn}
+        />
 
         {error && (
-          <Alert variant="destructive" className="mt-4">
+          <Alert variant="destructive" className="mx-4 mt-3 w-auto">
             <TriangleAlert />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
         {hasFilters && stories.length === 0 && (
-          <p role="status" className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-            No tickets match these filters{onlyMyReview ? ` for your role (${role})` : ''}. Change or clear the filters to see more tickets.
+          <p role="status" className="mx-4 mt-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+            No tickets match these filters{scope === 'mine' ? ` for your role (${role})` : ''}. Change or clear the filters to see more tickets.
           </p>
         )}
 
         {view === 'board' ? (
-          // Linear-style board: fixed-width columns that scroll horizontally, flat cards.
-          // Horizontal swipes always scroll the board; a vertical wheel scrolls the board too
-          // when the pointer is not over a column list that can itself scroll.
-          <div
-            className="-mx-1 mt-4 flex min-h-0 flex-1 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1 pb-1"
-            onWheel={scrollBoardWithWheel}
-          >
-            {kanbanColumns.map((column, index) => {
+          // Multica-style board: fixed-width columns on a canvas that pans left and right.
+          <BoardScroller className="px-4 pt-3 pb-2">
+            {visibleColumns.map((column) => {
               const columnStories = stories.filter((story) => story.column === column.id)
               return (
                 <section
@@ -255,21 +205,23 @@ export function KanbanPage() {
                     count={columnStories.length}
                     className="h-9 px-2"
                     // New stories always start in the first column.
-                    add={index === 0 ? newStoryDialog(<ColumnButton label="New US"><Plus /></ColumnButton>) : undefined}
+                    add={column.id === kanbanColumns[0].id ? newStoryDialog(<ColumnButton label="New US"><Plus /></ColumnButton>) : undefined}
                   />
                   {/* Vertical-only scroller: overscroll-y keeps horizontal swipes chaining to the board. */}
-                  <div data-column-list className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-2 pb-1">
+                  <div data-column-list className="-mx-1 flex min-h-0 flex-1 cursor-auto flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain px-1 pt-2 pb-1 scrollbar-thin">
                     {columnStories.map((story) => (
-                      <StoryCard key={story.id} {...cardProps(story)} project={projectName(story)} />
+                      <StoryCard key={story.id} {...cardProps(story)} role={role} />
                     ))}
                   </div>
                 </section>
               )
             })}
-          </div>
+            {/* Trailing spacer so the last column can scroll clear of the right arrow. */}
+            <div className="w-1 shrink-0" aria-hidden="true" />
+          </BoardScroller>
         ) : (
-          <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-6">
-            {kanbanColumns.map((column) => {
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
+            {visibleColumns.map((column) => {
               const columnStories = stories.filter((story) => story.column === column.id)
               return (
                 <section key={column.id}>
@@ -286,18 +238,10 @@ export function KanbanPage() {
             })}
           </div>
         )}
-        </div>
-      </>
-    )
-  }
-
-  // Mouse wheels only emit deltaY: turn it into horizontal board scrolling outside scrollable column lists.
-  function scrollBoardWithWheel(event: React.WheelEvent<HTMLDivElement>) {
-    if (event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
-    const list = (event.target as HTMLElement).closest<HTMLElement>('[data-column-list]')
-    if (list && list.scrollHeight > list.clientHeight) return
-    event.currentTarget.scrollLeft += event.deltaY
-  }
+      </div>
+    </>
+  )
+}
 
   type Column = (typeof kanbanColumns)[number]
 
@@ -346,92 +290,137 @@ export function KanbanPage() {
     onOpen: () => void
   }
 
-  function StoryCard({ story, mine, comments, onOpen, project }: StoryItemProps & { project?: string }) {
+  // Card: key and parent, type and priority, title, then the stage agent, comments and reviewers.
+  function StoryCard({ story, mine, comments, onOpen, role }: StoryItemProps & { role: Role }) {
+    const stage = stageForColumn(story.column)
+    const status = storyStatus(story)
     return (
       <article
         className={cn(
-          'relative flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm text-card-foreground shadow-xs transition-colors hover:border-foreground/20 hover:bg-muted/30',
-          mine && 'border-primary/40',
+          'relative flex flex-col gap-2 rounded-xl border border-black/5 bg-card/85 p-3 text-sm text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-colors hover:bg-card dark:border-white/10',
+          mine && 'ring-1 ring-primary/30',
         )}
       >
-        <div className="flex h-5 items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="shrink-0">{story.key}</span>
+        <div className="flex h-5 items-center gap-1.5 text-xs">
+          <span className="font-mono text-muted-foreground">{story.key}</span>
           {story.parentKey && (
-            <span className="truncate">
-              <span aria-hidden="true">›</span> {story.parentKey}
-            </span>
+            <span className="rounded bg-muted px-1 py-px text-[10px] font-semibold text-foreground/70">{story.parentKey}</span>
           )}
-          <StoryAssignee story={story} mine={mine} className="ml-auto" />
+          <span className="ml-auto flex items-center gap-1.5">
+            <IssueTypeIcon type={story.type} />
+            <PriorityIcon priority={story.priority} />
+          </span>
         </div>
-        <h3 className="line-clamp-2 leading-snug font-medium">
+        <h3 className="line-clamp-3 leading-snug font-medium">
           {/* The button's expanded pseudo-element makes the entire card clickable. */}
           <button
             type="button"
             onClick={onOpen}
-            className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {story.title}
           </button>
         </h3>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <Chip className="px-1" title={`${story.priority} priority`}>
-            <PriorityBars priority={story.priority} />
-          </Chip>
-          <Chip>
-            <IssueTypeDot type={story.type} />
-            {story.type}
-          </Chip>
-          {project && (
-            <Chip className="max-w-36">
-              <FolderOpen className="size-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{project}</span>
-            </Chip>
+        <div className="flex min-h-6 items-center gap-2 text-xs text-muted-foreground">
+          {story.codingAgent ? (
+            <MergeRequestStatus run={story.codingAgent} />
+          ) : (
+            stage && (
+              <span className="flex min-w-0 items-center gap-1.5" title={status === 'agent-working' ? `${stage.agent} is working` : stage.agent}>
+                <AgentFace column={story.column} working={status === 'agent-working'} />
+                <span className="truncate">{stage.agent}</span>
+              </span>
+            )
           )}
-          <StoryIndicators story={story} mine={mine} comments={comments} chips />
-      </div>
-    </article>
-  )
-}
-
-// Bordered label chip, like Linear card labels.
-function Chip({ className, ...props }: React.ComponentProps<'span'>) {
-  return (
-    <span
-      className={cn('inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[11px] whitespace-nowrap text-muted-foreground', className)}
-      {...props}
-    />
-  )
-}
-
-// Top-right "assignee": the stage agent while it works, otherwise the roles expected to approve.
-function StoryAssignee({ story, mine, className }: { story: UserStory; mine: boolean; className?: string }) {
-  const stage = stageForColumn(story.column)
-  const status = storyStatus(story)
-  if (story.codingAgent || status === 'agent-working' || status === 'needs-input') {
-    const working = status === 'agent-working' || story.codingAgent?.status === 'working'
-    return (
-      <span className={cn('relative', className)} title={stage?.agent ?? story.codingAgent?.agent}>
-        <AgentAvatar />
-        {working && <span className="absolute -right-0.5 -bottom-0.5 size-2 rounded-full border border-card bg-green-500" />}
-      </span>
+          {status === 'needs-input' && (
+            <span className="flex items-center gap-1 text-primary" title={`${stage?.agent} has questions for you`}>
+              <MessageCircleQuestion className="size-3.5" aria-hidden="true" />
+              Questions
+            </span>
+          )}
+          {(comments > 0 || status === 'changes-requested') && (
+            <span
+              className={cn('flex items-center gap-1 tabular-nums', status === 'changes-requested' && 'text-amber-700 dark:text-amber-400')}
+              title={status === 'changes-requested' ? 'Changes requested' : `${comments} comments`}
+            >
+              <MessageSquareText className="size-3.5" aria-hidden="true" />
+              {comments > 0 ? comments : 'Changes'}
+            </span>
+          )}
+          {status === 'to-review' && stage && <Reviewers approvers={stage.approvers} role={role} mine={mine} />}
+        </div>
+      </article>
     )
   }
-  if (status === 'to-review' && stage) {
+
+  // Small static agent face (no WebGL: a board holds dozens of them), tinted by the column.
+  const agentColors: Record<UserStory['column'], string> = {
+    'to-author': '#8b5cf6',
+    'to-refine': '#f97316',
+    'to-specify': '#14b8a6',
+    'review-for-dev': '#6366f1',
+    coding: '#22c55e',
+  }
+
+  function AgentFace({ column, working }: { column: UserStory['column']; working?: boolean }) {
+    const color = agentColors[column]
     return (
       <span
-        className={cn(
-          'flex size-5 items-center justify-center rounded-full text-[9px] font-semibold',
-          mine ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
-          className,
-        )}
-        title={`Validation by ${stage.approvers.join(' or ')}`}
+        className={cn('relative flex size-5 shrink-0 items-center justify-center gap-[3px] rounded-full', working && 'animate-pulse')}
+        style={{ background: `radial-gradient(circle at 35% 30%, color-mix(in oklch, ${color} 25%, white), ${color} 75%)` }}
+        aria-hidden="true"
       >
-        {stage.approvers[0].slice(0, 2).toUpperCase()}
+        <span className="h-1.5 w-[3px] rounded-full bg-black/75" />
+        <span className="h-1.5 w-[3px] rounded-full bg-black/75" />
       </span>
     )
   }
-  return null
-}
+
+  // Roles expected to approve, as stacked avatars; the viewer's own role is ringed.
+  function Reviewers({ approvers, role, mine }: { approvers: Role[]; role: Role; mine: boolean }) {
+    return (
+      <span className="ml-auto flex items-center -space-x-1.5" title={`Validation by ${approvers.join(' or ')}`}>
+        {approvers.map((approver) => (
+          <span
+            key={approver}
+            className={cn(
+              'flex size-6 items-center justify-center rounded-full border-2 border-card text-[9px] font-semibold',
+              mine && approver === role ? 'z-10 bg-primary/10 text-primary ring-2 ring-primary' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200',
+            )}
+          >
+            {approver.slice(0, 2).toUpperCase()}
+          </span>
+        ))}
+      </span>
+    )
+  }
+
+  // Coding column footer: merge request state instead of the stage agent.
+  function MergeRequestStatus({ run }: { run: NonNullable<UserStory['codingAgent']> }) {
+    const mr = run.pullRequest
+    if (run.status === 'failed' || mr?.ci === 'failed') {
+      return (
+        <span className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
+          <GitPullRequest className="size-3.5" aria-hidden="true" />
+          {mr ? `CI failed !${mr.number}` : 'Failed'}
+        </span>
+      )
+    }
+    if (mr) {
+      return (
+        <span className="flex items-center gap-1.5 text-green-600 dark:text-green-400">
+          <GitPullRequest className="size-3.5" aria-hidden="true" />
+          MR created !{mr.number}
+        </span>
+      )
+    }
+    return (
+      <span className="flex items-center gap-1.5">
+        <AgentFace column="coding" working={run.status === 'working'} />
+        {run.agent} is coding
+      </span>
+    )
+  }
 
 function StoryRow({ story, mine, comments, onOpen, project }: StoryItemProps & { project?: string }) {
   return (
@@ -452,50 +441,9 @@ function StoryRow({ story, mine, comments, onOpen, project }: StoryItemProps & {
 }
 
 // Story indicators: current stage status, comments, approvers and coding agent.
-function StoryIndicators({ story, mine, comments, chips }: Omit<StoryItemProps, 'onOpen'> & { chips?: boolean }) {
+function StoryIndicators({ story, mine, comments }: Omit<StoryItemProps, 'onOpen'>) {
   const stage = stageForColumn(story.column)
   const status = storyStatus(story)
-
-  // Card variant: the same information as bordered chips; the agent and approvers are shown as the assignee.
-  if (chips) {
-    return (
-      <>
-        {status === 'needs-input' && (
-          <Chip className="border-primary/30 text-primary" title={`${stage?.agent} has questions for you`}>
-            <MessageCircleQuestion className="size-3" aria-hidden="true" />
-            Questions
-          </Chip>
-        )}
-        {status === 'agent-working' && (
-          <Chip title={`${stage?.agent} is working`}>
-            <Loader className="size-3 animate-spin" aria-hidden="true" />
-            Agent
-          </Chip>
-        )}
-        {(comments > 0 || status === 'changes-requested') && (
-          <Chip
-            className={cn('tabular-nums', status === 'changes-requested' && 'text-amber-700 dark:text-amber-400')}
-            title={status === 'changes-requested' ? 'Changes requested' : `${comments} comments`}
-          >
-            <MessageSquareText className="size-3" aria-hidden="true" />
-            {comments > 0 ? comments : 'Changes'}
-          </Chip>
-        )}
-        {story.codingAgent?.pullRequest && (
-          <Chip title={`${story.codingAgent.agent} · merge request`}>
-            <GitPullRequest className="size-3" aria-hidden="true" />
-            !{story.codingAgent.pullRequest.number}
-          </Chip>
-        )}
-        {status === 'to-review' && mine && (
-          <Chip className="border-primary/30 text-primary">
-            <CircleCheck className="size-3" aria-hidden="true" />
-            Your review
-          </Chip>
-        )}
-      </>
-    )
-  }
 
   return (
     <>

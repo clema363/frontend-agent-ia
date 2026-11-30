@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Bookmark, Bug, Equal, FlaskConical, SquareCheck, Zap, type LucideIcon } from 'lucide-react'
+import { Bookmark, ChevronDown, ChevronsUp, Bug, Equal, FlaskConical, SquareCheck, Zap, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { kanbanColumns, type IssueType, type KanbanColumnId, type Priority } from '@/lib/domain'
 
@@ -11,9 +11,9 @@ const typeStyles: Record<IssueType, { icon: LucideIcon; className: string }> = {
 }
 
 const priorityStyles: Record<Priority, { icon: LucideIcon; className: string }> = {
-  High: { icon: ArrowUp, className: 'text-red-600 dark:text-red-400' },
+  High: { icon: ChevronsUp, className: 'text-red-600 dark:text-red-400' },
   Medium: { icon: Equal, className: 'text-amber-600 dark:text-amber-400' },
-  Low: { icon: ArrowDown, className: 'text-blue-600 dark:text-blue-400' },
+  Low: { icon: ChevronDown, className: 'text-blue-600 dark:text-blue-400' },
 }
 
 export function IssueTypeIcon({ type, className }: { type: IssueType; className?: string }) {
