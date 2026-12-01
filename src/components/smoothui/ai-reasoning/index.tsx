@@ -114,7 +114,7 @@ const AIReasoning = ({
             streaming. A permanently shimmering label is just decoration. */}
         {isStreaming && !shouldReduceMotion ? (
           <span
-            className="bg-[length:200%_100%] bg-clip-text text-transparent"
+            className="bg-[length:200%_100%] bg-clip-text [-webkit-text-fill-color:transparent]"
             style={{
               animation: `ai-reasoning-shimmer ${SHIMMER_SECONDS}s linear infinite`,
               backgroundImage:

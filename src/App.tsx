@@ -16,6 +16,7 @@ import { SchemaPage } from '@/pages/schema-page'
 import { StoryChatPage } from '@/pages/story-chat-page'
 import { LabPage } from '@/pages/lab-page'
 import { InsightsPage } from '@/pages/insights-page'
+import { AgentTestPage } from '@/pages/agent-test-page'
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/editor" element={<EditorPage />} />
         <Route path="/chat" element={<StoryChatPage />} />
         <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/agent-test" element={<AgentTestPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

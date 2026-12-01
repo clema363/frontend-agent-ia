@@ -5,6 +5,7 @@ import type { ComponentType } from 'react'
 import { ChevronRight, Loader } from 'lucide-react'
 import {
   ChartLine,
+  Robot,
   ChatsCircle,
   Code,
   FolderOpen,
@@ -118,6 +119,7 @@ const navGroups = [
     { title: 'Projects', to: '/projects', icon: FolderOpen },
     { title: 'Kanban', to: '/kanban', icon: Kanban },
     { title: 'Story chat', to: '/chat', icon: ChatsCircle },
+    { title: 'Agent test', to: '/agent-test', icon: Robot },
     { title: 'Insights', to: '/insights', icon: ChartLine },
   ],
   [
