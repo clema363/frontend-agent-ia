@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 const COLUMN_STEP = 280 + 16
 
 // Horizontal board container. The board moves left and right with:
-// - a horizontal swipe, Shift + wheel, or a plain vertical wheel outside a scrollable column;
+// - a horizontal swipe or Shift + wheel (a vertical wheel never moves the board sideways);
 // - click-and-drag on the board background (not on a card);
 // - the arrow buttons shown on each edge while there is more board on that side.
 export function BoardScroller({ children, className }: { children: ReactNode; className?: string }) {
@@ -24,24 +24,13 @@ export function BoardScroller({ children, className }: { children: ReactNode; cl
         right: board.scrollLeft + board.clientWidth < board.scrollWidth - 1,
       })
     update()
-    // React's onWheel is passive, so preventDefault needs a native listener.
-    const onWheel = (event: WheelEvent) => {
-      if (event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
-      const list = (event.target as HTMLElement).closest<HTMLElement>('[data-column-list]')
-      if (list && list.scrollHeight > list.clientHeight) return
-      if (board.scrollWidth <= board.clientWidth) return
-      event.preventDefault()
-      board.scrollLeft += event.deltaY
-    }
     const observer = new ResizeObserver(update)
     observer.observe(board)
     for (const child of board.children) observer.observe(child)
     board.addEventListener('scroll', update, { passive: true })
-    board.addEventListener('wheel', onWheel, { passive: false })
     return () => {
       observer.disconnect()
       board.removeEventListener('scroll', update)
-      board.removeEventListener('wheel', onWheel)
     }
   }, [])
 
