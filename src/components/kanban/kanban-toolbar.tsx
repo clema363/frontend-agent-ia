@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Columns3, Filter, FolderOpen, List, SlidersHorizontal, X } from 'lucide-react'
+import { Columns3, Filter, FolderOpen, List, SlidersHorizontal, UserCheck, X } from 'lucide-react'
 import { ColumnIcon, IssueTypeIcon, PriorityIcon } from '@/components/kanban/issue-meta'
 import { Button } from '@/components/ui/button'
 import {
@@ -35,9 +35,10 @@ export type FilterKey = keyof KanbanFilters
 type Option = { value: string; label: string; icon?: ReactNode }
 
 type ToolbarProps = {
-  scope: KanbanScope
-  onScopeChange: (scope: KanbanScope) => void
-  counts: { all: number; mine: number }
+  // "Your review": only the stories the viewer's role can review (stored as ?review=mine).
+  yourReview: boolean
+  onYourReviewChange: (on: boolean) => void
+  reviewCount: number
   filters: KanbanFilters
   onToggleFilter: (key: FilterKey, value: string) => void
   onClearFilter: (key: FilterKey) => void
@@ -51,12 +52,10 @@ type ToolbarProps = {
   onToggleColumn: (column: KanbanColumnId) => void
 }
 
-// Multica-style toolbar: scope tabs on the left, Filter / Display / view switch on the right,
-// and the active filters as removable chips on a second row.
-export function KanbanToolbar(props: ToolbarProps) {
-  const { scope, onScopeChange, counts, filters, onToggleFilter, onClearFilter, onClearAll, projects } = props
+type FilterGroup = { key: FilterKey; label: string; icon: ReactNode; options: Option[] }
 
-  const groups: { key: FilterKey; label: string; icon: ReactNode; options: Option[] }[] = [
+function filterGroups(projects: { id: string; name: string }[]): FilterGroup[] {
+  return [
     {
       key: 'column',
       label: 'Stage',
@@ -82,114 +81,141 @@ export function KanbanToolbar(props: ToolbarProps) {
       options: projects.map((project) => ({ value: project.id, label: project.name })),
     },
   ]
-  const activeGroups = groups.filter((group) => filters[group.key].length > 0)
-  const activeCount = activeGroups.reduce((total, group) => total + filters[group.key].length, 0)
+}
+
+// The Kanban toolbar lives in the page header: active filters as removable chips after the
+// title (KanbanFilterChips), Filter / Display / view switch next to "New US" (KanbanToolbarActions).
+export function KanbanToolbarActions(props: Omit<ToolbarProps, 'onClearFilter'>) {
+  const { yourReview, onYourReviewChange, reviewCount, filters, onToggleFilter, onClearAll, projects } = props
+  const groups = filterGroups(projects)
+  const activeCount = groups.reduce((total, group) => total + filters[group.key].length, yourReview ? 1 : 0)
 
   return (
-    <div className="shrink-0 border-b">
-      <div className="flex h-11 items-center gap-1 px-4">
-        <div className="flex items-center gap-0.5" role="tablist" aria-label="Scope">
-          <ScopeTab active={scope === 'all'} onClick={() => onScopeChange('all')} count={counts.all}>
-            All
-          </ScopeTab>
-          <ScopeTab active={scope === 'mine'} onClick={() => onScopeChange('mine')} count={counts.mine} highlight={counts.mine > 0}>
+    <div className="flex items-center gap-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className={cn(activeCount > 0 && 'text-primary')} />}>
+          <Filter />
+          Filter
+          {activeCount > 0 && <span className="rounded bg-primary/10 px-1 text-xs tabular-nums">{activeCount}</span>}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuCheckboxItem checked={yourReview} onCheckedChange={(checked) => onYourReviewChange(checked)} closeOnClick={false}>
+            <UserCheck />
             Your review
-          </ScopeTab>
-        </div>
+            <span className={cn('ml-auto text-xs tabular-nums', reviewCount > 0 ? 'text-primary' : 'text-muted-foreground')}>{reviewCount}</span>
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          {groups.map((group) => (
+            <DropdownMenuSub key={group.key}>
+              <DropdownMenuSubTrigger>
+                {group.icon}
+                {group.label}
+                {filters[group.key].length > 0 && (
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">{filters[group.key].length}</span>
+                )}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="min-w-48">
+                {group.options.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">Nothing to filter</p>}
+                {group.options.map((option) => (
+                  <DropdownMenuCheckboxItem
+                    key={option.value}
+                    checked={(filters[group.key] as string[]).includes(option.value)}
+                    onCheckedChange={() => onToggleFilter(group.key, option.value)}
+                  >
+                    {option.icon}
+                    <span className="truncate">{option.label}</span>
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ))}
+          {activeCount > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={onClearAll}>
+                <X />
+                Clear all filters
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-        <div className="ml-auto flex items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className={cn(activeCount > 0 && 'text-primary')} />}>
-              <Filter />
-              Filter
-              {activeCount > 0 && <span className="rounded bg-primary/10 px-1 text-xs tabular-nums">{activeCount}</span>}
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              {groups.map((group) => (
-                <DropdownMenuSub key={group.key}>
-                  <DropdownMenuSubTrigger>
-                    {group.icon}
-                    {group.label}
-                    {filters[group.key].length > 0 && (
-                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">{filters[group.key].length}</span>
-                    )}
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="min-w-48">
-                    {group.options.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">Nothing to filter</p>}
-                    {group.options.map((option) => (
-                      <DropdownMenuCheckboxItem
-                        key={option.value}
-                        checked={(filters[group.key] as string[]).includes(option.value)}
-                        onCheckedChange={() => onToggleFilter(group.key, option.value)}
-                      >
-                        {option.icon}
-                        <span className="truncate">{option.label}</span>
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              ))}
-              {activeCount > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={onClearAll}>
-                    <X />
-                    Clear all filters
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+      <DisplayMenu {...props} />
 
-          <DisplayMenu {...props} />
-
-          <div className="ml-1 flex items-center rounded-lg border p-0.5" role="group" aria-label="View">
-            <ViewButton active={props.view === 'board'} onClick={() => props.onViewChange('board')} label="Board view">
-              <Columns3 />
-            </ViewButton>
-            <ViewButton active={props.view === 'list'} onClick={() => props.onViewChange('list')} label="List view">
-              <List />
-            </ViewButton>
-          </div>
-        </div>
+      <div className="ml-1 flex items-center rounded-lg border p-0.5" role="group" aria-label="View">
+        <ViewButton active={props.view === 'board'} onClick={() => props.onViewChange('board')} label="Board view">
+          <Columns3 />
+        </ViewButton>
+        <ViewButton active={props.view === 'list'} onClick={() => props.onViewChange('list')} label="List view">
+          <List />
+        </ViewButton>
       </div>
+    </div>
+  )
+}
 
-      {activeGroups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2">
-          {activeGroups.map((group) => {
-            const labels = group.options.filter((option) => (filters[group.key] as string[]).includes(option.value))
-            return (
-              <span key={group.key} className="flex h-6 items-center overflow-hidden rounded-md border text-xs">
-                <span className="flex items-center gap-1 px-1.5 text-muted-foreground">
-                  {group.icon}
-                  {group.label}
-                </span>
-                <span className="border-l px-1.5 text-muted-foreground">{labels.length > 1 ? 'is any of' : 'is'}</span>
-                <span className="flex items-center gap-1 border-l px-1.5 font-medium">
-                  {labels.length > 2 ? `${labels.length} values` : labels.map((option) => option.label).join(', ')}
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${group.label} filter`}
-                  onClick={() => onClearFilter(group.key)}
-                  className="flex h-full items-center border-l px-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  <X className="size-3" />
-                </button>
-              </span>
-            )
-          })}
-          <Button variant="ghost" size="xs" onClick={onClearAll} className="text-muted-foreground">
-            Clear
-          </Button>
-        </div>
+export function KanbanFilterChips({
+  yourReview,
+  onYourReviewChange,
+  filters,
+  onClearFilter,
+  onClearAll,
+  projects,
+}: Pick<ToolbarProps, 'yourReview' | 'onYourReviewChange' | 'filters' | 'onClearFilter' | 'onClearAll' | 'projects'>) {
+  const activeGroups = filterGroups(projects).filter((group) => filters[group.key].length > 0)
+  if (activeGroups.length === 0 && !yourReview) return null
+
+  return (
+    <div className="ml-3 flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
+      {yourReview && (
+        <span className="flex h-6 items-center overflow-hidden rounded-md border text-xs">
+          <span className="flex items-center gap-1 px-1.5 font-medium">
+            <UserCheck className="size-3.5 text-muted-foreground" />
+            Your review
+          </span>
+          <button
+            type="button"
+            aria-label="Remove Your review filter"
+            onClick={() => onYourReviewChange(false)}
+            className="flex h-full items-center border-l px-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3" />
+          </button>
+        </span>
       )}
+      {activeGroups.map((group) => {
+        const labels = group.options.filter((option) => (filters[group.key] as string[]).includes(option.value))
+        return (
+          <span key={group.key} className="flex h-6 items-center overflow-hidden rounded-md border text-xs">
+            <span className="flex items-center gap-1 px-1.5 text-muted-foreground">
+              {group.icon}
+              {group.label}
+            </span>
+            <span className="border-l px-1.5 text-muted-foreground">{labels.length > 1 ? 'is any of' : 'is'}</span>
+            <span className="flex items-center gap-1 border-l px-1.5 font-medium">
+              {labels.length > 2 ? `${labels.length} values` : labels.map((option) => option.label).join(', ')}
+            </span>
+            <button
+              type="button"
+              aria-label={`Remove ${group.label} filter`}
+              onClick={() => onClearFilter(group.key)}
+              className="flex h-full items-center border-l px-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-3" />
+            </button>
+          </span>
+        )
+      })}
+      <Button variant="ghost" size="xs" onClick={onClearAll} className="text-muted-foreground">
+        Clear
+      </Button>
     </div>
   )
 }
 
 // Display options: who the viewer reviews as, and which board columns are shown.
-function DisplayMenu({ role, onRoleChange, hiddenColumns, onToggleColumn }: ToolbarProps) {
+function DisplayMenu({ role, onRoleChange, hiddenColumns, onToggleColumn }: Pick<ToolbarProps, 'role' | 'onRoleChange' | 'hiddenColumns' | 'onToggleColumn'>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
@@ -223,24 +249,6 @@ function DisplayMenu({ role, onRoleChange, hiddenColumns, onToggleColumn }: Tool
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-function ScopeTab({ active, onClick, count, highlight, children }: { active: boolean; onClick: () => void; count: number; highlight?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        'flex h-7 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors',
-        active ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-      )}
-    >
-      {children}
-      <span className={cn('text-xs tabular-nums', highlight ? 'text-primary' : 'text-muted-foreground')}>{count}</span>
-    </button>
   )
 }
 

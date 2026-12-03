@@ -5,7 +5,7 @@ import { Bot, EyeOff, GitPullRequest, Loader, MessageCircleQuestion, MessageSqua
 import { BoardScroller } from '@/components/kanban/board-scroller'
 import { CodingAgentChip } from '@/components/kanban/coding-agent'
 import { ColumnIcon, IssueTypeIcon, PriorityBars, PriorityIcon } from '@/components/kanban/issue-meta'
-import { KanbanToolbar, type FilterKey, type KanbanFilters, type KanbanScope, type KanbanView } from '@/components/kanban/kanban-toolbar'
+import { KanbanFilterChips, KanbanToolbarActions, type FilterKey, type KanbanFilters, type KanbanScope, type KanbanView } from '@/components/kanban/kanban-toolbar'
 import { NewStoryDialog, type NewStoryInput } from '@/components/kanban/new-story-dialog'
 import { PageHeader } from '@/components/layout/page-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -66,7 +66,8 @@ export function KanbanPage() {
     const next = current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
     updateParams({ [key]: next.length ? next.join(',') : null })
   }
-  const clearFilters = () => updateParams(Object.fromEntries(filterKeys.map((key) => [key, null])))
+  const clearFilters = () => updateParams({ ...Object.fromEntries(filterKeys.map((key) => [key, null])), review: null })
+  const setYourReview = (on: boolean) => updateParams({ review: on ? 'mine' : null })
 
   const returnParams = new URLSearchParams(searchParams)
   returnParams.delete('us')
@@ -169,27 +170,43 @@ export function KanbanPage() {
 
   return (
     <>
-      <PageHeader title="Kanban" icon={SquareKanban} actions={newStoryDialog()} />
+      <PageHeader
+        title="Kanban"
+        icon={SquareKanban}
+        trail={
+          <KanbanFilterChips
+            yourReview={scope === 'mine'}
+            onYourReviewChange={setYourReview}
+            filters={filters}
+            onClearFilter={(key) => updateParams({ [key]: null })}
+            onClearAll={clearFilters}
+            projects={projects}
+          />
+        }
+        actions={
+          <>
+            <KanbanToolbarActions
+              yourReview={scope === 'mine'}
+              onYourReviewChange={setYourReview}
+              reviewCount={mineCount}
+              filters={filters}
+              onToggleFilter={toggleFilter}
+              onClearAll={clearFilters}
+              projects={projects}
+              view={view}
+              onViewChange={setView}
+              role={role}
+              onRoleChange={(value: Role) => updateMe.trigger({ role: value })}
+              hiddenColumns={hidden}
+              onToggleColumn={toggleColumn}
+            />
+            {newStoryDialog()}
+          </>
+        }
+      />
 
-      {/* Full-height page: the toolbar stays on top, only the board (or the list) scrolls. */}
+      {/* Full-height page: the header stays on top, only the board (or the list) scrolls. */}
       <div className="flex min-h-0 flex-1 flex-col">
-        <KanbanToolbar
-          scope={scope}
-          onScopeChange={(value) => updateParams({ review: value === 'mine' ? 'mine' : null })}
-          counts={{ all: matchingStories.length, mine: mineCount }}
-          filters={filters}
-          onToggleFilter={toggleFilter}
-          onClearFilter={(key) => updateParams({ [key]: null })}
-          onClearAll={clearFilters}
-          projects={projects}
-          view={view}
-          onViewChange={setView}
-          role={role}
-          onRoleChange={(value: Role) => updateMe.trigger({ role: value })}
-          hiddenColumns={hidden}
-          onToggleColumn={toggleColumn}
-        />
-
         {error && (
           <Alert variant="destructive" className="mx-4 mt-3 w-auto">
             <TriangleAlert />
@@ -234,8 +251,6 @@ export function KanbanPage() {
                 </section>
               )
             })}
-            {/* Trailing spacer so the last column can scroll clear of the right arrow. */}
-            <div className="w-1 shrink-0" aria-hidden="true" />
           </BoardScroller>
         ) : (
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
